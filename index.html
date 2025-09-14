@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Daga Artists — Anamnesis & Consentimientos</title>
+  <meta name="theme-color" content="#111111" />
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <style>
+    /* Basic reset & variables */
+    :root { --bg:#f5f5f5; --card:#fff; --text:#111; --muted:#666; --border:#ddd; --accent:#111; }
+    * { box-sizing: border-box; }
+    html,body { margin:0; padding:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; }
+    h1,h2,h3 { margin:0 0 .5rem 0; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    header { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; }
+    .btn { appearance:none; border:1px solid var(--border); background:#fff; padding:.6rem .9rem; border-radius:12px; font-weight:600; cursor:pointer; }
+    .btn.secondary { background:#fafafa; }
+    .btn.ghost { background:transparent; }
+    .btn[disabled] { opacity:.5; cursor:not-allowed; }
+    .row { display:grid; gap:12px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; box-shadow: 0 6px 12px rgba(0,0,0,.04); }
+    label { display:block; font-size:.9rem; margin:0 0 .25rem 4px; color:var(--muted); }
+    input[type=text], input[type=date], input[type=email], textarea, input[type=number], input[type=tel] {
+      width:100%; padding:.7rem .8rem; border-radius:12px; border:1px solid var(--border); outline:none;
+      background:#fff;
+    }
+    textarea { resize:vertical; min-height:84px; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { padding:.6rem; border-top:1px solid var(--border); text-align:left; vertical-align:top; }
+    thead th { border-top:0; color:#333; font-size:.9rem; }
+    .grid-4 { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:12px; }
+    .grid-6 { display:grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap:12px; }
+    .flex { display:flex; gap:8px; align-items:center; }
+    .right { margin-left:auto; }
+    .muted { color:var(--muted); font-size:.9rem; }
+    .tabs { display:flex; gap:8px; margin-top:8px; }
+    .tabbtn { padding:.5rem .8rem; border-radius:999px; border:1px solid var(--border); background:#fff; cursor:pointer; font-weight:600; }
+    .tabbtn.active { background:#111; color:#fff; border-color:#111; }
+    .hidden { display:none !important; }
+    canvas.signature { width:100%; height:192px; border:1px dashed var(--border); border-radius:12px; background:#fff; touch-action: none; }
+    .foot { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:4px 0 24px; }
+    .pill { display:inline-flex; align-items:center; gap:6px; padding:.25rem .6rem; border-radius:999px; background:#eef; border:1px solid #dde; font-size:.8rem; }
+    .checkbox { transform:translateY(1px); }
+    @media (max-width: 860px){ .grid-4 { grid-template-columns:1fr 1fr; } .grid-6 { grid-template-columns:1fr 1fr; } }
+    @media print {
+      .no-print { display:none !important }
+      body { background:#fff; }
+      .card { box-shadow:none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="no-print">
+      <div>
+        <h1>PLAN DE TRATAMIENTO · CONSENTIMIENTO INFORMADO</h1>
+        <div class="muted">Versión tablet + web · firmas en pantalla · PWA instalable</div>
+      </div>
+      <div class="flex">
+        <button class="btn ghost" id="tab-dashboard">Dashboard</button>
+        <button class="btn secondary" id="tab-form">Formulario</button>
+        <button class="btn secondary" id="btn-print" disabled>Imprimir / Guardar PDF</button>
+        <button class="btn secondary" id="btn-jotform" title="Enviar a Jotform" disabled>Enviar a Jotform</button>
+        <button class="btn secondary" id="btn-export">Exportar JSON</button>
+        <button class="btn" id="btn-clear">Limpiar</button>
+      </div>
+    </header>
+
+    <!-- FORM VIEW -->
+    <section id="view-form" class="space">
+      <div class="card">
+        <h2>Datos de la/el paciente</h2>
+        <div class="grid-6" style="margin-top:8px">
+          <div class="col"><label>Nombre y apellido</label><input id="p-nombre" type="text"></div>
+          <div class="col"><label>Edad</label><input id="p-edad" type="number" min="0"></div>
+          <div class="col"><label>DNI</label><input id="p-dni" type="text" inputmode="numeric" pattern="[0-9]*"></div>
+          <div class="col"><label>Fecha</label><input id="p-fecha" type="date"></div>
+          <div class="col"><label>Celular</label><input id="p-celular" type="tel" placeholder="+54 9 ..."></div>
+          <div class="col"><label>Email</label><input id="p-email" type="email" placeholder="email@dominio.com"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex"><h2>Plan de tratamiento</h2>
+          <label class="right flex"><input id="chk-plan" type="checkbox" class="checkbox" checked> Mostrar campos</label>
+        </div>
+        <div id="plan-wrapper">
+          <table style="margin-top:8px">
+            <thead><tr><th>Región tratada</th><th>Volumen inyectado</th><th>Plan de aplicación</th></tr></thead>
+            <tbody id="tbl-rows"></tbody>
+          </table>
+          <div class="flex" style="margin-top:8px">
+            <button class="btn secondary" id="add-row">+ Agregar línea</button>
+            <button class="btn ghost" id="remove-row">– Quitar última</button>
+            <button class="btn secondary right" id="btn-save-local">Guardar en dispositivo</button>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <label>Observaciones</label>
+          <textarea id="obs" placeholder="Notas clínicas relevantes, alergias, medicación en uso, etc."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tabs no-print" style="margin-bottom:8px">
+          <button class="tabbtn active" data-tab="t-terminos">Términos</button>
+          <button class="tabbtn" data-tab="t-firmas">Firmas</button>
+          <button class="tabbtn" data-tab="t-resumen">Resumen</button>
+        </div>
+
+        <div id="t-terminos" class="tabcontent">
+          <div class="grid-4" style="grid-template-columns: 1fr 1fr 1fr 1fr;">
+            <label class="flex"><input type="checkbox" id="cons-botox" class="checkbox"> Incluir — Toxina Botulínica</label>
+            <label class="flex"><input type="checkbox" id="cons-ah" class="checkbox"> Incluir — Ácido Hialurónico</label>
+            <label class="flex"><input type="checkbox" id="cons-plla" class="checkbox"> Incluir — Ácido Poli-L-Láctico</label>
+            <label class="flex"><input type="checkbox" id="cons-acepto" class="checkbox"> Leí y acepto los términos seleccionados</label>
+          </div>
+          <div id="block-botox" class="card" style="margin-top:12px; display:none">
+            <h3>CONSENTIMIENTO INFORMADO — TOXINA BOTULÍNICA</h3>
+            <p>Declaro que se me informó en lenguaje claro sobre la naturaleza del procedimiento, finalidad, beneficios, alternativas, riesgos y posibles complicaciones...</p>
+            <p><b>Efecto y duración:</b> inicio 48–72 h; pico 10–14 días; duración 3–4 meses aprox.; requiere mantenimiento. <b>Reacciones:</b> dolor leve, eritema, edema, hematomas transitorios. <b>Complicaciones poco frecuentes:</b> infección, ptosis palpebral, asimetrías, diplopía, etc.</p>
+            <p><b>Contraindicaciones/precauciones:</b> embarazo, lactancia, enfermedades neuromusculares, infección local, hipersensibilidad, uso de aminoglucósidos, etc.</p>
+            <p><b>Protección de datos (Ley 25.326):</b> autorizo el tratamiento de mis datos/imágenes con fines asistenciales, bajo confidencialidad.</p>
+          </div>
+          <div id="block-ah" class="card" style="margin-top:12px; display:none">
+            <h3>CONSENTIMIENTO INFORMADO — ÁCIDO HIALURÓNICO (RELLENO)</h3>
+            <p>Aplicación de gel de uso médico para correcciones y armonización facial mediante inyecciones dérmicas/subdérmicas.</p>
+            <p><b>Efecto y duración:</b> inmediato con edema inicial; duración 6–12 meses aprox. <b>Riesgos/complicaciones:</b> infección; nódulos; hipersensibilidad; oclusión vascular/necrosis (excepcional); signos de alarma requieren contacto inmediato.</p>
+            <p>Se informó la posible utilización de hialuronidasa cuando corresponda. Protección de datos conforme Ley 25.326.</p>
+          </div>
+          <div id="block-plla" class="card" style="margin-top:12px; display:none">
+            <h3>CONSENTIMIENTO INFORMADO — ÁCIDO POLI-L-LÁCTICO (PLLA)</h3>
+            <p>Bioestimulador de colágeno aplicado por inyecciones según técnica indicada, con resultado gradual (8–12 semanas).</p>
+            <p>Importancia de masaje post-procedimiento. Riesgos/complicaciones infrecuentes: infección; nódulos; reacciones de hipersensibilidad; raramente isquemia/necrosis.</p>
+          </div>
+        </div>
+
+        <div id="t-firmas" class="tabcontent hidden">
+          <div class="row" style="grid-template-columns: 1fr 1fr; gap:16px">
+            <div>
+              <label>Firma — Profesional de salud</label>
+              <canvas id="sig-pro" class="signature"></canvas>
+              <div class="flex" style="margin-top:6px">
+                <button class="btn secondary" id="sig-pro-save">Guardar firma</button>
+                <button class="btn ghost" id="sig-pro-clear">Limpiar</button>
+              </div>
+            </div>
+            <div>
+              <label>Firma — Paciente/Responsable</label>
+              <canvas id="sig-pac" class="signature"></canvas>
+              <div class="flex" style="margin-top:6px">
+                <button class="btn secondary" id="sig-pac-save">Guardar firma</button>
+                <button class="btn ghost" id="sig-pac-clear">Limpiar</button>
+              </div>
+            </div>
+          </div>
+          <div class="grid-4" style="margin-top:12px">
+            <div><label>Nombre completo del firmante (Profesional)</label><input id="pro-nombre" type="text" placeholder="Dra. Fernanda Daga"></div>
+            <div><label>Matrícula (opcional)</label><input id="pro-matricula" type="text"></div>
+            <div><label>Nombre completo del firmante (Paciente)</label><input id="pac-nombre" type="text" placeholder=""></div>
+            <div><label>Parentesco (si corresponde)</label><input id="pac-parentesco" type="text" placeholder="Madre/Padre/Tutor"></div>
+          </div>
+        </div>
+
+        <div id="t-resumen" class="tabcontent hidden">
+          <div id="resume-block"></div>
+        </div>
+      </div>
+
+      <div class="foot no-print">
+        <div class="muted">Complete, obtenga firmas, marque los términos y genere el PDF.</div>
+        <div class="flex">
+          <span class="pill">Guardado local</span>
+          <span class="pill">PWA</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" class="hidden">
+      <div class="card">
+        <h2>Dashboard — Formularios guardados (este dispositivo)</h2>
+        <div class="grid-6" style="margin-top:10px">
+          <div><label>Buscar por nombre</label><input id="q-nombre" type="text"></div>
+          <div><label>Filtrar por DNI</label><input id="q-dni" type="text"></div>
+          <div><label>Filtrar por tratamiento</label><input id="q-trat" type="text" placeholder="labios, malar, toxina…"></div>
+        </div>
+        <div style="margin-top:12px; overflow:auto; border:1px solid var(--border); border-radius:12px;">
+          <table>
+            <thead><tr><th>Fecha</th><th>Nombre</th><th>DNI</th><th>Celular</th><th>Tratamientos</th><th>Acciones</th></tr></thead>
+            <tbody id="db-rows"></tbody>
+          </table>
+        </div>
+        <div class="muted" style="margin-top:8px">*Los datos del dashboard se almacenan localmente en este dispositivo (localStorage). Para respaldo en la nube, exporte JSON o integre con su sistema.</div>
+      </div>
+    
+      <div class="card" style="margin-top:16px">
+        <h2>Configuración — Jotform (API)</h2>
+        <div class="grid-6" style="margin-top:10px">
+          <div><label>API Key</label><input id="jf-key" type="text" placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"></div>
+          <div><label>Form ID</label><input id="jf-form" type="text" placeholder="123456789012345"></div>
+          <div><label>ID campo — Nombre</label><input id="jf-fld-nombre" type="text" placeholder="3"></div>
+          <div><label>ID campo — DNI</label><input id="jf-fld-dni" type="text" placeholder="4"></div>
+          <div><label>ID campo — Email</label><input id="jf-fld-email" type="text" placeholder="5"></div>
+          <div><label>ID campo — Celular</label><input id="jf-fld-celular" type="text" placeholder="6"></div>
+          <div><label>ID campo — Fecha</label><input id="jf-fld-fecha" type="text" placeholder="7"></div>
+          <div><label>ID campo — Observaciones</label><input id="jf-fld-obs" type="text" placeholder="8"></div>
+          <div><label>ID campo — T&eacute;rminos (texto)</label><input id="jf-fld-terms" type="text" placeholder="9"></div>
+          <div><label>ID campo — Firma Profesional (texto largo)</label><input id="jf-fld-fpro" type="text" placeholder="10"></div>
+          <div><label>ID campo — Firma Paciente (texto largo)</label><input id="jf-fld-fpac" type="text" placeholder="11"></div>
+          <div><label>ID campo — Tabla Tratamientos (texto)</label><input id="jf-fld-trat" type="text" placeholder="12"></div>
+        </div>
+        <div class="flex" style="margin-top:10px">
+          <button class="btn secondary" id="jf-save">Guardar configuración</button>
+          <div class="muted">*Pegue los IDs reales de su formulario Jotform. La app enviará los datos usando la API.</div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
